@@ -555,6 +555,7 @@ function draw3d(){
  for(const b of B)if(b.shot&&t*3%1<.5&&seen.has(cell(b.x,b.y))){const p=at2(b.x,50+b.lv*9,b.y),q=at2(b.shot.x,12,b.shot.y);line(p.x,p.y,q.x,q.y,'#fff',2)}
  minimap();
 }
+function flat(msg){if(!G)return;G=null;c.previousElementSibling?.remove();c.style.cssText='';say(msg)}
 acts.innerHTML=[['all','⚔️ Select army'],['home','🏠 Go home'],['quit','📋 Main menu']].map(([a,n])=>`<button data-a="${a}">${n}</button>`).join('');
 const MI=a=>({'@single':'🧍','@multi':'👥','@opts':'⚙️','@bye':'🚪','@':'▶️','@main':'⬅️',quit:'🏠'}[a]||{S:'⚔️',H:'📡',J:'🤝',M:'🗺️',D:'🎯',N:'🚩',V:'⏩'}[a[0]]||'')+' ';
 const btn=(a,n)=>`<button data-a="${a}">${MI(a)}${n}</button>`;
@@ -567,7 +568,7 @@ function screen(v){
   map:'<h1>Choose a map</h1>'+Object.entries(MAPS).map(([k,v])=>btn('M'+k,v[0])).join('')+btn('@main','Back'),
   level:'<h1>Difficulty</h1>'+btn('D1500','Easy')+btn('D1200','Medium')+btn('D900','Hard')+btn('@single','Back'),
   wait:'<h1>Waiting</h1><p id="note">Waiting for players.</p>'+btn('quit','Cancel'),
-  opts:`<h1>Settings</h1><p>Current game speed: ${speed}x</p><label style="display:block">Volume<input id="volume" type="range" min="0" max="100" value="${vol*100}" style="width:100%"></label>`+btn('V1','Normal speed')+btn('V1.5','Fast speed')+btn(on?'@pause':'@main','Back'),
+  opts:`<h1>Settings</h1><p>Current game speed: ${speed}x</p><label style="display:block">Volume<input id="volume" type="range" min="0" max="100" value="${vol*100}" style="width:100%"></label>`+btn('V1','Normal speed')+btn('V1.5','Fast speed')+(G?btn('Z','Use flat view (if the map is black)'):'')+btn(on?'@pause':'@main','Back'),
   pause:'<h1>'+(role=='solo'?'Paused':'Menu')+'</h1>'+(role=='solo'?'':'<p>The online match keeps running.</p>')+btn('@','Resume')+btn('@opts','Settings')+btn('quit','Main menu'),
   bye:'<h1>Thanks for playing</h1><p>You can close this tab now.</p>'+btn('@main','Return to menu')}[v];
 }
@@ -586,6 +587,7 @@ let plan=null;
 document.onclick=e=>{
  const a=e.target.closest('button')?.dataset.a;if(!a)return;
  const c0=a[0],rest=a.slice(1);
+ if(a=='Z'){flat('Flat view on.');return screen(on?'pause':'main')}
  if(c0=='@')return screen(rest);
  if(c0=='S'){pick='solo';mode=rest;return screen('map')}
  if(c0=='M'){map=rest;return screen(pick=='solo'?'level':'nation')}
@@ -648,10 +650,9 @@ screen('main');
 })();
 let last=performance.now();
 (function loop(now){
- const dt=Math.min((now-last)/1000||0,.05);last=now;lobby();sound(now);
+ const dt=Math.min((now-last)/1000||0,.05);last=now;requestAnimationFrame(loop);lobby();sound(now);
  if(on){if(role!='join'&&over==null&&(role=='host'||menu.hidden))tick(dt*speed);
   if(role=='host'&&now-sent>200){sent=now;room.emit('st',{bridges,roads,map,keys,mode,P,B,t,over,gone,U:U.map(u=>[u.id,u.side,u.ty,u.x|0,u.y|0,Math.ceil(u.hp),u.max,u.job||u.go?1:0])})}
-  G?draw3d():draw();hud()}
- requestAnimationFrame(loop);
+  try{G?draw3d():draw();hud()}catch(e){if(G)flat('3D view failed ('+e.message+'). Switched to flat view.');else say('Game error: '+e.message)}}
 })(last);
 </script>
